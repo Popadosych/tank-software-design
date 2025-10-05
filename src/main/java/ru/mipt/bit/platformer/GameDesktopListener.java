@@ -4,7 +4,9 @@ import com.badlogic.gdx.ApplicationListener;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
+import ru.mipt.bit.platformer.input.KeyboardMovementHandler;
 import ru.mipt.bit.platformer.service.LevelService;
+import ru.mipt.bit.platformer.service.MovementService;
 
 public class GameDesktopListener implements ApplicationListener {
     private Batch batch;
@@ -13,7 +15,16 @@ public class GameDesktopListener implements ApplicationListener {
     @Override
     public void create() {
         batch = new SpriteBatch();
-        levelService = new LevelService(new GridPoint2(1, 3), new GridPoint2(1, 1), "level.tmx", "images/tank_blue.png", "images/greenTree.png", batch);
+        MovementService movementService = new MovementService();
+        levelService = new LevelService(
+                new GridPoint2(1, 3),
+                new GridPoint2(1, 1),
+                "level.tmx",
+                "images/tank_blue.png",
+                "images/greenTree.png",
+                batch,
+                new KeyboardMovementHandler(movementService)
+        );
     }
 
     @Override
@@ -25,19 +36,13 @@ public class GameDesktopListener implements ApplicationListener {
     }
 
     @Override
-    public void resize(int width, int height) {
-        // do not react to window resizing
-    }
+    public void resize(int width, int height) {}
 
     @Override
-    public void pause() {
-        // game doesn't get paused
-    }
+    public void pause() {}
 
     @Override
-    public void resume() {
-        // game doesn't get paused
-    }
+    public void resume() {}
 
     @Override
     public void dispose() {

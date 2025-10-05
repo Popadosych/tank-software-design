@@ -1,6 +1,5 @@
 package ru.mipt.bit.platformer.entity;
 
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.math.GridPoint2;
 
 public class Tank {
@@ -8,7 +7,13 @@ public class Tank {
     private GridPoint2 coordinatesDestination;
     private float rotation;
     private float movementProgress;
-    private Texture texture;
+
+    public Tank(GridPoint2 startCoordinates) {
+        this.coordinates = new GridPoint2(startCoordinates);
+        this.coordinatesDestination = new GridPoint2(startCoordinates);
+        this.rotation = 0f;
+        this.movementProgress = 1f;
+    }
 
     public GridPoint2 getCoordinates() {
         return coordinates;
@@ -26,10 +31,6 @@ public class Tank {
         return movementProgress;
     }
 
-    public Texture getTexture() {
-        return texture;
-    }
-
     public void setCoordinates(GridPoint2 coordinates) {
         this.coordinates = coordinates;
     }
@@ -44,9 +45,5 @@ public class Tank {
 
     public void setMovementProgress(float movementProgress) {
         this.movementProgress = movementProgress;
-    }
-
-    public void setTexture(Texture texture) {
-        this.texture = texture;
     }
 }
