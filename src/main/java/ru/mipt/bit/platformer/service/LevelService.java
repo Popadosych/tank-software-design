@@ -1,7 +1,6 @@
 package ru.mipt.bit.platformer.service;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.maps.MapRenderer;
@@ -13,6 +12,9 @@ import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.math.Rectangle;
 import ru.mipt.bit.platformer.entity.Tank;
 import ru.mipt.bit.platformer.entity.Tree;
+import ru.mipt.bit.platformer.graphics.TankGraphics;
+import ru.mipt.bit.platformer.graphics.TreeGraphics;
+import ru.mipt.bit.platformer.input.InputHandler;
 import ru.mipt.bit.platformer.util.TileMovement;
 
 import static com.badlogic.gdx.graphics.GL20.GL_COLOR_BUFFER_BIT;
@@ -21,43 +23,40 @@ import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
 
 public class LevelService {
     private static final float MOVEMENT_SPEED = 0.4f;
+
     private final TiledMap levelMap;
-    private final Tree tree;
     private final Tank tank;
-    private final TextureRegion playerGraphics;
+    private final Tree tree;
+    private final TankGraphics tankGraphics;
+    private final TreeGraphics treeGraphics;
     private final Rectangle playerRectangle;
     private final MapRenderer levelRenderer;
     private final TileMovement tileMovement;
-    private final TextureRegion treeObstacleGraphics;
-    private final MovementService movementService;
-    private Rectangle treeObstacleRectangle = new Rectangle();
+    private final InputHandler inputHandler;
 
-    public LevelService(GridPoint2 treeCoordinates, GridPoint2 tankCoordinates, String pathToMap, String pathToTankTexture, String pathToTreeTexture, Batch batch) {
-        tree = new Tree();
-        tree.setTexture(new Texture(pathToTreeTexture));
-        tree.setCoordinates(treeCoordinates);
+    public LevelService(GridPoint2 treeCoordinates,
+                        GridPoint2 tankCoordinates,
+                        String pathToMap,
+                        String pathToTankTexture,
+                        String pathToTreeTexture,
+                        Batch batch,
+                        InputHandler inputHandler) {
+        this.tank = new Tank(tankCoordinates);
+        this.tree = new Tree(treeCoordinates);
+        this.tankGraphics = new TankGraphics(pathToTankTexture);
+        this.treeGraphics = new TreeGraphics(pathToTreeTexture);
 
-        tank = new Tank();
-        tank.setRotation(0f);
-        tank.setMovementProgress(1f);
-        tank.setCoordinates(tankCoordinates);
-        tank.setCoordinatesDestination(tankCoordinates);
-        tank.setTexture(new Texture(pathToTankTexture));
-
-        playerGraphics = new TextureRegion(tank.getTexture());
+        TextureRegion playerGraphics = new TextureRegion(new TextureRegion(new com.badlogic.gdx.graphics.Texture(pathToTankTexture)));
         playerRectangle = createBoundingRectangle(playerGraphics);
 
-        levelMap = new TmxMapLoader().load(pathToMap);
-        levelRenderer = createSingleLayerMapRenderer(levelMap, batch);
+        this.levelMap = new TmxMapLoader().load(pathToMap);
+        this.levelRenderer = createSingleLayerMapRenderer(levelMap, batch);
         TiledMapTileLayer groundLayer = getSingleLayer(levelMap);
-        tileMovement = new TileMovement(groundLayer, Interpolation.smooth);
+        this.tileMovement = new TileMovement(groundLayer, Interpolation.smooth);
 
-        treeObstacleGraphics = new TextureRegion(tree.getTexture());
-        treeObstacleRectangle = createBoundingRectangle(treeObstacleGraphics);
-        moveRectangleAtTileCenter(groundLayer, treeObstacleRectangle, tree.getCoordinates());
+        moveRectangleAtTileCenter(groundLayer, treeGraphics.getRectangle(), tree.getCoordinates());
 
-        movementService = new MovementService();
-
+        this.inputHandler = inputHandler;
     }
 
     public void processLevel() {
@@ -66,9 +65,12 @@ public class LevelService {
 
         float deltaTime = Gdx.graphics.getDeltaTime();
 
-        movementService.processMoving(tank, tree);
+        inputHandler.handleInput(tank, tree);
 
-        tileMovement.moveRectangleBetweenTileCenters(playerRectangle, tank.getCoordinates(), tank.getCoordinatesDestination() , tank.getMovementProgress());
+        tileMovement.moveRectangleBetweenTileCenters(playerRectangle,
+                tank.getCoordinates(),
+                tank.getCoordinatesDestination(),
+                tank.getMovementProgress());
 
         tank.setMovementProgress(continueProgress(tank.getMovementProgress(), deltaTime, MOVEMENT_SPEED));
         if (isEqual(tank.getMovementProgress(), 1f)) {
@@ -79,13 +81,13 @@ public class LevelService {
     }
 
     public void drawTexture(Batch batch) {
-        drawTextureRegionUnscaled(batch, playerGraphics, playerRectangle, tank.getRotation());
-        drawTextureRegionUnscaled(batch, treeObstacleGraphics, treeObstacleRectangle, 0f);
+        tankGraphics.draw(batch, playerRectangle, tank.getRotation());
+        treeGraphics.draw(batch);
     }
 
     public void dispose() {
-        tree.getTexture().dispose();
-        tank.getTexture().dispose();
+        tankGraphics.dispose();
+        treeGraphics.dispose();
         levelMap.dispose();
     }
 }
