@@ -1,12 +1,23 @@
 package ru.mipt.bit.platformer;
 
 import com.badlogic.gdx.ApplicationListener;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.GridPoint2;
+import ru.mipt.bit.platformer.command.Command;
+import ru.mipt.bit.platformer.command.MoveCommand;
+import ru.mipt.bit.platformer.entity.Tank;
+import ru.mipt.bit.platformer.entity.Tree;
+import ru.mipt.bit.platformer.enums.Direction;
+import ru.mipt.bit.platformer.input.InputHandler;
 import ru.mipt.bit.platformer.input.KeyboardMovementHandler;
+import ru.mipt.bit.platformer.service.CollisionChecker;
 import ru.mipt.bit.platformer.service.LevelService;
 import ru.mipt.bit.platformer.service.MovementService;
+import ru.mipt.bit.platformer.service.TreeCollisionChecker;
+
+import java.util.Map;
 
 public class GameDesktopListener implements ApplicationListener {
     private Batch batch;
@@ -15,15 +26,40 @@ public class GameDesktopListener implements ApplicationListener {
     @Override
     public void create() {
         batch = new SpriteBatch();
-        MovementService movementService = new MovementService();
+        final float TANK_SPEED = 0.4f;
+
+        Tank tank = new Tank(new GridPoint2(1, 1), TANK_SPEED);
+        Tree tree = new Tree(new GridPoint2(1, 3));
+
+        CollisionChecker collisionChecker = new TreeCollisionChecker(tree);
+        MovementService movementService = new MovementService(collisionChecker);
+
+        Command moveUp = new MoveCommand(tank, movementService, Direction.UP);
+        Command moveDown = new MoveCommand(tank, movementService, Direction.DOWN);
+        Command moveLeft = new MoveCommand(tank, movementService, Direction.LEFT);
+        Command moveRight = new MoveCommand(tank, movementService, Direction.RIGHT);
+
+        Map<Integer, Command> keyToCommandMap = Map.of(
+                Input.Keys.UP, moveUp,
+                Input.Keys.W, moveUp,
+                Input.Keys.DOWN, moveDown,
+                Input.Keys.S, moveDown,
+                Input.Keys.LEFT, moveLeft,
+                Input.Keys.A, moveLeft,
+                Input.Keys.RIGHT, moveRight,
+                Input.Keys.D, moveRight
+        );
+
+        InputHandler inputHandler = new KeyboardMovementHandler(keyToCommandMap);
+
         levelService = new LevelService(
-                new GridPoint2(1, 3),
-                new GridPoint2(1, 1),
+                tank,
+                tree,
                 "level.tmx",
                 "images/tank_blue.png",
                 "images/greenTree.png",
                 batch,
-                new KeyboardMovementHandler(movementService)
+                inputHandler
         );
     }
 

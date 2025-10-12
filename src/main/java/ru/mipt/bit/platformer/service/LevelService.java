@@ -7,7 +7,6 @@ import com.badlogic.gdx.maps.MapRenderer;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
-import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.math.Rectangle;
 import ru.mipt.bit.platformer.entity.Tank;
@@ -22,11 +21,9 @@ import static com.badlogic.gdx.math.MathUtils.isEqual;
 import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
 
 public class LevelService {
-    private static final float MOVEMENT_SPEED = 0.4f;
 
     private final TiledMap levelMap;
     private final Tank tank;
-    private final Tree tree;
     private final TankGraphics tankGraphics;
     private final TreeGraphics treeGraphics;
     private final Rectangle playerRectangle;
@@ -34,15 +31,15 @@ public class LevelService {
     private final TileMovement tileMovement;
     private final InputHandler inputHandler;
 
-    public LevelService(GridPoint2 treeCoordinates,
-                        GridPoint2 tankCoordinates,
+    public LevelService(Tank tank,
+                        Tree tree,
                         String pathToMap,
                         String pathToTankTexture,
                         String pathToTreeTexture,
                         Batch batch,
                         InputHandler inputHandler) {
-        this.tank = new Tank(tankCoordinates);
-        this.tree = new Tree(treeCoordinates);
+
+        this.tank = tank;
         this.tankGraphics = new TankGraphics(pathToTankTexture);
         this.treeGraphics = new TreeGraphics(pathToTreeTexture);
 
@@ -65,14 +62,14 @@ public class LevelService {
 
         float deltaTime = Gdx.graphics.getDeltaTime();
 
-        inputHandler.handleInput(tank, tree);
+        inputHandler.handleInput();
 
         tileMovement.moveRectangleBetweenTileCenters(playerRectangle,
                 tank.getCoordinates(),
                 tank.getCoordinatesDestination(),
                 tank.getMovementProgress());
 
-        tank.setMovementProgress(continueProgress(tank.getMovementProgress(), deltaTime, MOVEMENT_SPEED));
+        tank.setMovementProgress(continueProgress(tank.getMovementProgress(), deltaTime, tank.getMovementSpeed()));
         if (isEqual(tank.getMovementProgress(), 1f)) {
             tank.setCoordinates(tank.getCoordinatesDestination());
         }
