@@ -7,12 +7,14 @@ public class Tank {
     private GridPoint2 coordinatesDestination;
     private float rotation;
     private float movementProgress;
+    private final float movementSpeed;
 
-    public Tank(GridPoint2 startCoordinates) {
+    public Tank(GridPoint2 startCoordinates, float movementSpeed) {
         this.coordinates = new GridPoint2(startCoordinates);
         this.coordinatesDestination = new GridPoint2(startCoordinates);
         this.rotation = 0f;
         this.movementProgress = 1f;
+        this.movementSpeed = movementSpeed;
     }
 
     public GridPoint2 getCoordinates() {
@@ -25,6 +27,10 @@ public class Tank {
 
     public float getRotation() {
         return rotation;
+    }
+
+    public float getMovementSpeed() {
+        return movementSpeed;
     }
 
     public float getMovementProgress() {
