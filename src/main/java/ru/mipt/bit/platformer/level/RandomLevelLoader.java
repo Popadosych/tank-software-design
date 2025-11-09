@@ -1,6 +1,5 @@
 package ru.mipt.bit.platformer.level;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
 
