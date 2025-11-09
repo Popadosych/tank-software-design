@@ -9,9 +9,12 @@ import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.math.Rectangle;
 import ru.mipt.bit.platformer.entity.Obstacle;
 import ru.mipt.bit.platformer.entity.Tank;
+import ru.mipt.bit.platformer.graphics.SimpleTankGraphics;
 import ru.mipt.bit.platformer.graphics.TankGraphics;
+import ru.mipt.bit.platformer.graphics.TankHealthBarDecorator;
 import ru.mipt.bit.platformer.graphics.TreeGraphics;
 import ru.mipt.bit.platformer.input.InputHandler;
+import ru.mipt.bit.platformer.state.GameState;
 import ru.mipt.bit.platformer.util.TileMovement;
 
 import java.util.ArrayList;
@@ -27,12 +30,15 @@ public class LevelService {
 
     private final TiledMap levelMap;
     private final MapRenderer levelRenderer;
+    private final GameState gameState;
 
     private final List<Tank> allTanks;
     private final List<InputHandler> inputHandlers;
     private final List<Obstacle> obstacles;
 
-    private final Map<Tank, TankGraphics> tankGraphicsMap;
+    private final Map<Tank, TankGraphics> baseTankGraphicsMap;
+    private final Map<Tank, TankGraphics> decoratedTankGraphicsMap;
+
     private final Map<Tank, Rectangle> tankRectanglesMap;
     private final TreeGraphics treeGraphics;
     private final List<Rectangle> obstacleRectangles;
@@ -45,31 +51,40 @@ public class LevelService {
                         String pathToTankTexture,
                         String pathToTreeTexture,
                         Batch batch,
-                        List<InputHandler> inputHandlers) {
+                        List<InputHandler> inputHandlers,
+                        GameState gameState) {
 
         this.allTanks = allTanks;
         this.obstacles = obstacles;
         this.inputHandlers = inputHandlers;
         this.levelMap = levelMap;
+        this.gameState = gameState;
 
         this.treeGraphics = new TreeGraphics(pathToTreeTexture);
-        this.tankGraphicsMap = new HashMap<>();
+
+        this.baseTankGraphicsMap = new HashMap<>();
+        this.decoratedTankGraphicsMap = new HashMap<>();
         this.tankRectanglesMap = new HashMap<>();
+
         this.obstacleRectangles = new ArrayList<>();
 
         TiledMapTileLayer groundLayer = getSingleLayer(levelMap);
         this.levelRenderer = createSingleLayerMapRenderer(levelMap, batch);
         this.tileMovement = new TileMovement(groundLayer, Interpolation.smooth);
 
-        initializeTankGraphics(pathToTankTexture);
+        initializeTankGraphicsAndRectangles(pathToTankTexture);
         initializeObstacleRectangles(groundLayer);
     }
 
-    private void initializeTankGraphics(String pathToTankTexture) {
+    private void initializeTankGraphicsAndRectangles(String pathToTankTexture) {
         for (Tank tank : allTanks) {
-            TankGraphics graphics = new TankGraphics(pathToTankTexture);
-            Rectangle rect = createBoundingRectangle(graphics.getRegion());
-            this.tankGraphicsMap.put(tank, graphics);
+            SimpleTankGraphics baseGraphics = new SimpleTankGraphics(pathToTankTexture);
+            TankGraphics decoratedGraphics = new TankHealthBarDecorator(baseGraphics, tank);
+
+            this.baseTankGraphicsMap.put(tank, baseGraphics);
+            this.decoratedTankGraphicsMap.put(tank, decoratedGraphics);
+
+            Rectangle rect = createBoundingRectangle(baseGraphics.getRegion());
             this.tankRectanglesMap.put(tank, rect);
         }
     }
@@ -87,11 +102,18 @@ public class LevelService {
         Gdx.gl.glClear(GL_COLOR_BUFFER_BIT);
 
         float deltaTime = Gdx.graphics.getDeltaTime();
+        handleInput();
+        updateTankStates(deltaTime);
 
+        levelRenderer.render();
+    }
+    private void handleInput() {
         for (InputHandler handler : inputHandlers) {
             handler.handleInput();
         }
+    }
 
+    private void updateTankStates(float deltaTime) {
         for (Tank tank : allTanks) {
             Rectangle tankRectangle = tankRectanglesMap.get(tank);
 
@@ -105,13 +127,15 @@ public class LevelService {
                 tank.setCoordinates(tank.getCoordinatesDestination());
             }
         }
-
-        levelRenderer.render();
     }
 
     public void drawTexture(Batch batch) {
         for (Tank tank : allTanks) {
-            tankGraphicsMap.get(tank).draw(
+            TankGraphics graphicsToDraw = gameState.isShowHealthBars()
+                    ? decoratedTankGraphicsMap.get(tank)
+                    : baseTankGraphicsMap.get(tank);
+
+            graphicsToDraw.draw(
                     batch,
                     tankRectanglesMap.get(tank),
                     tank.getRotation()
@@ -124,9 +148,10 @@ public class LevelService {
     }
 
     public void dispose() {
-        for (TankGraphics graphics : tankGraphicsMap.values()) {
+        for (TankGraphics graphics : baseTankGraphicsMap.values()) {
             graphics.dispose();
         }
         treeGraphics.dispose();
+        TankHealthBarDecorator.disposeStaticTextures();
     }
 }
