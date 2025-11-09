@@ -16,6 +16,10 @@ public class TankGraphics {
         this.region = new TextureRegion(texture);
     }
 
+    public TextureRegion getRegion() {
+        return region;
+    }
+
     public void draw(Batch batch, Rectangle rectangle, float rotation) {
         drawTextureRegionUnscaled(batch, region, rectangle, rotation);
     }
