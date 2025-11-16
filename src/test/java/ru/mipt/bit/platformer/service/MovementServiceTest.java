@@ -30,43 +30,44 @@ class MovementServiceTest {
     }
 
     @Test
-    void move_shouldStartMovement_whenProgressIsOneAndMoveIsAllowed() {
-        when(tank.getMovementProgress()).thenReturn(1f);
+    void move_shouldStartMovement_whenStationaryAndMoveIsAllowed() {
+        when(tank.isStationary()).thenReturn(true);
 
         GridPoint2 expectedDestination = new GridPoint2(3, 2);
         when(collisionChecker.isMoveAllowed(expectedDestination)).thenReturn(true);
 
         movementService.move(tank, Direction.RIGHT);
 
+        verify(tank).setRotation(Direction.RIGHT.rotation);
+        verify(tank).setCurrentDirection(Direction.RIGHT);
         verify(tank).setCoordinatesDestination(expectedDestination);
         verify(tank).setMovementProgress(0f);
-        verify(tank).setRotation(Direction.RIGHT.rotation);
-        verify(collisionChecker).isMoveAllowed(expectedDestination);
     }
 
     @Test
-    void move_shouldUpdateRotationOnly_whenProgressIsOneAndMoveIsNotAllowed() {
-        when(tank.getMovementProgress()).thenReturn(1f);
+    void move_shouldUpdateRotationOnly_whenStationaryAndMoveIsNotAllowed() {
+        when(tank.isStationary()).thenReturn(true);
 
-        when(collisionChecker.isMoveAllowed(any(GridPoint2.class))).thenReturn(false);
+        GridPoint2 expectedDestination = new GridPoint2(2, 3);
+        when(collisionChecker.isMoveAllowed(expectedDestination)).thenReturn(false);
 
         movementService.move(tank, Direction.UP);
 
+        verify(tank).setRotation(Direction.UP.rotation);
+        verify(tank).setCurrentDirection(Direction.UP);
         verify(tank, never()).setCoordinatesDestination(any());
         verify(tank, never()).setMovementProgress(anyFloat());
-
-        verify(tank).setRotation(Direction.UP.rotation);
     }
 
     @Test
-    void move_shouldDoNothing_whenMovementInProgress() {
-        when(tank.getMovementProgress()).thenReturn(0.5f);
+    void move_shouldUpdateRotationOnly_whenMovementInProgress() {
+        when(tank.isStationary()).thenReturn(false);
 
         movementService.move(tank, Direction.LEFT);
-
+        verify(tank).setRotation(Direction.LEFT.rotation);
+        verify(tank).setCurrentDirection(Direction.LEFT);
         verify(tank, never()).setCoordinatesDestination(any());
         verify(tank, never()).setMovementProgress(anyFloat());
-        verify(tank, never()).setRotation(anyFloat());
         verify(collisionChecker, never()).isMoveAllowed(any());
     }
 }
