@@ -2,7 +2,7 @@ package ru.mipt.bit.platformer.entity;
 
 import com.badlogic.gdx.math.GridPoint2;
 
-public class Tree implements Obstacle {
+public class Tree implements Obstacle, GameObject {
     private GridPoint2 coordinates;
 
     public Tree(GridPoint2 coordinates) {
@@ -17,4 +17,8 @@ public class Tree implements Obstacle {
     public void setCoordinates(GridPoint2 coordinates) {
         this.coordinates = coordinates;
     }
+
+
+    @Override
+    public void live(float deltaTime) {}
 }

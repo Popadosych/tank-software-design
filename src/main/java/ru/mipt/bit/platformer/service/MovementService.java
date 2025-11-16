@@ -4,8 +4,6 @@ import com.badlogic.gdx.math.GridPoint2;
 import ru.mipt.bit.platformer.enums.Direction;
 import ru.mipt.bit.platformer.entity.Tank;
 
-import static com.badlogic.gdx.math.MathUtils.isEqual;
-
 public class MovementService {
 
     private final CollisionChecker collisionChecker;
@@ -15,14 +13,16 @@ public class MovementService {
     }
 
     public void move(Tank tank, Direction dir) {
-        if (isEqual(tank.getMovementProgress(), 1f)) {
+        tank.setRotation(dir.rotation);
+        tank.setCurrentDirection(dir);
+
+        if (tank.isStationary()) {
             GridPoint2 nextPoint = getPredictedPoint(tank.getCoordinates(), dir);
 
             if (collisionChecker.isMoveAllowed(nextPoint)) {
                 tank.setCoordinatesDestination(nextPoint);
                 tank.setMovementProgress(0f);
             }
-            tank.setRotation(dir.rotation);
         }
     }
 

@@ -1,73 +1,63 @@
 package ru.mipt.bit.platformer.service;
 
 import com.badlogic.gdx.math.GridPoint2;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import ru.mipt.bit.platformer.entity.Obstacle;
-import ru.mipt.bit.platformer.entity.Tank;
-
-import java.util.List;
+import ru.mipt.bit.platformer.entity.GameObject;
+import ru.mipt.bit.platformer.logic.GameLogic;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class GameCollisionCheckerTest {
 
-    private static final int MAP_WIDTH = 10;
-    private static final int MAP_HEIGHT = 10;
+    @Mock
+    private GameLogic gameLogic;
 
     @Mock
-    private Obstacle obstacle;
-    @Mock
-    private Tank idleTank;
-    @Mock
-    private Tank movingTank;
+    private GameObject obstacle;
 
+    @InjectMocks
     private GameCollisionChecker checker;
 
-    @BeforeEach
-    void setUp() {
-        when(obstacle.getCoordinates()).thenReturn(new GridPoint2(2, 2));
+    @Test
+    void isMoveAllowed_shouldBeTrue_whenCellIsFreeAndInBounds() {
+        GridPoint2 target = new GridPoint2(1, 1);
+        when(gameLogic.isWithinBounds(target)).thenReturn(true);
+        when(gameLogic.findObjectAt(target)).thenReturn(null);
 
-        when(idleTank.getMovementProgress()).thenReturn(1f);
-        when(idleTank.getCoordinates()).thenReturn(new GridPoint2(3, 3));
+        assertTrue(checker.isMoveAllowed(target));
 
-        when(movingTank.getMovementProgress()).thenReturn(0.5f);
-        when(movingTank.getCoordinates()).thenReturn(new GridPoint2(4, 4));
-        when(movingTank.getCoordinatesDestination()).thenReturn(new GridPoint2(5, 4));
-
-        List<Obstacle> obstacles = List.of(obstacle);
-        List<Tank> tanks = List.of(idleTank, movingTank);
-        checker = new GameCollisionChecker(obstacles, tanks, MAP_WIDTH, MAP_HEIGHT);
+        verify(gameLogic).isWithinBounds(target);
+        verify(gameLogic).findObjectAt(target);
     }
 
     @Test
-    void isMoveAllowed_shouldBeTrue_whenCellIsFree() {
-        assertTrue(checker.isMoveAllowed(new GridPoint2(1, 1)));
+    void isMoveAllowed_shouldBeFalse_whenOutsideBoundaries() {
+        GridPoint2 target = new GridPoint2(5, -1);
+        when(gameLogic.isWithinBounds(target)).thenReturn(false);
+
+        assertFalse(checker.isMoveAllowed(target));
+
+        verify(gameLogic).isWithinBounds(target);
+        verify(gameLogic, never()).findObjectAt(any());
     }
 
     @Test
-    void isMoveAllowed_shouldBeFalse_whenOutsideBottomBoundary() {
-        assertFalse(checker.isMoveAllowed(new GridPoint2(5, -1)));
-    }
+    void isMoveAllowed_shouldBeFalse_whenCellIsOccupied() {
+        GridPoint2 target = new GridPoint2(2, 2);
+        when(gameLogic.isWithinBounds(target)).thenReturn(true);
+        when(gameLogic.findObjectAt(target)).thenReturn(obstacle);
 
-    @Test
-    void isMoveAllowed_shouldBeFalse_whenCellIsObstacle() {
-        assertFalse(checker.isMoveAllowed(new GridPoint2(2, 2)));
-    }
+        assertFalse(checker.isMoveAllowed(target));
 
-    @Test
-    void isMoveAllowed_shouldBeFalse_whenCellIsIdleTank() {
-        assertFalse(checker.isMoveAllowed(new GridPoint2(3, 3)));
-    }
-
-    @Test
-    void isMoveAllowed_shouldBeFalse_whenCellIsMovingTankStart() {
-        assertFalse(checker.isMoveAllowed(new GridPoint2(4, 4)));
+        verify(gameLogic).isWithinBounds(target);
+        verify(gameLogic).findObjectAt(target);
     }
 }
