@@ -6,8 +6,6 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.maps.MapRenderer;
 import com.badlogic.gdx.maps.tiled.TiledMap;
-import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
-import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.math.Rectangle;
 import ru.mipt.bit.platformer.entity.Bullet;
 import ru.mipt.bit.platformer.entity.GameObject;
@@ -30,51 +28,48 @@ import static ru.mipt.bit.platformer.util.GdxGameUtils.*;
 
 public class LevelService implements GameLogicObserver {
 
+    private final TiledMap levelMap;
     private final MapRenderer levelRenderer;
     private final GameState gameState;
+    private final TileMovement tileMovement;
 
     private final String pathToTankTexture;
 
-    private final Texture bulletTexture;
-    private final TextureRegion bulletRegion;
-    private final Map<Bullet, Rectangle> bulletRectanglesMap = new ConcurrentHashMap<>();
+    private Texture bulletTexture;
+    private TextureRegion bulletRegion;
+    private TreeGraphics treeGraphics;
 
+    private Map<Bullet, Rectangle> bulletRectanglesMap = new ConcurrentHashMap<>();
     private final Map<Tank, TankGraphics> baseTankGraphicsMap = new ConcurrentHashMap<>();
     private final Map<Tank, TankGraphics> decoratedTankGraphicsMap = new ConcurrentHashMap<>();
     private final Map<Tank, Rectangle> tankRectanglesMap = new ConcurrentHashMap<>();
-
-    private final TreeGraphics treeGraphics;
     private final Map<Obstacle, Rectangle> obstacleRectangles = new ConcurrentHashMap<>();
 
-    private final TileMovement tileMovement;
-
+    // КОНСТРУКТОР ИЗМЕНИЛСЯ
     public LevelService(TiledMap levelMap,
-                        String pathToTankTexture,
-                        String pathToTreeTexture,
                         Batch batch,
-                        GameState gameState) {
+                        TileMovement tileMovement,
+                        GameState gameState,
+                        String pathToTankTexture,
+                        String pathToTreeTexture) {
 
+        this.levelMap = levelMap;
         this.gameState = gameState;
+        this.tileMovement = tileMovement; // Просто сохраняем
         this.pathToTankTexture = pathToTankTexture;
 
         this.treeGraphics = new TreeGraphics(pathToTreeTexture);
-
-        String pathToBulletTexture = "images/bullet.png";
-        this.bulletTexture = new Texture(pathToBulletTexture);
+        this.bulletTexture = new Texture("images/bullet.png");
         this.bulletRegion = new TextureRegion(bulletTexture);
 
-        TiledMapTileLayer groundLayer = getSingleLayer(levelMap);
         this.levelRenderer = createSingleLayerMapRenderer(levelMap, batch);
-        this.tileMovement = new TileMovement(groundLayer, Interpolation.smooth);
     }
-
 
     public void render(Batch batch) {
         Gdx.gl.glClearColor(0f, 0f, 0.2f, 1f);
         Gdx.gl.glClear(GL_COLOR_BUFFER_BIT);
 
         levelRenderer.render();
-
         updateGraphicPositions();
 
         batch.begin();
@@ -84,7 +79,6 @@ public class LevelService implements GameLogicObserver {
         batch.end();
     }
 
-
     private void updateGraphicPositions() {
         for (Tank tank : tankRectanglesMap.keySet()) {
             Rectangle tankRectangle = tankRectanglesMap.get(tank);
@@ -93,7 +87,6 @@ public class LevelService implements GameLogicObserver {
                     tank.getCoordinatesDestination(),
                     tank.getMovementProgress());
         }
-
         for (Bullet bullet : bulletRectanglesMap.keySet()) {
             Rectangle bulletRectangle = bulletRectanglesMap.get(bullet);
             tileMovement.moveRectangleBetweenTileCenters(bulletRectangle,
@@ -158,29 +151,26 @@ public class LevelService implements GameLogicObserver {
 
 
     private void initializeTankGraphics(Tank tank) {
-        SimpleTankGraphics baseGraphics = new SimpleTankGraphics(pathToTankTexture);
-        TankGraphics decoratedGraphics = new TankHealthBarDecorator(baseGraphics, tank);
-
-        this.baseTankGraphicsMap.put(tank, baseGraphics);
-        this.decoratedTankGraphicsMap.put(tank, decoratedGraphics);
-
-        Rectangle rect = createBoundingRectangle(baseGraphics.getRegion());
+        SimpleTankGraphics base = new SimpleTankGraphics(pathToTankTexture);
+        TankGraphics decorated = new TankHealthBarDecorator(base, tank);
+        baseTankGraphicsMap.put(tank, base);
+        decoratedTankGraphicsMap.put(tank, decorated);
+        Rectangle rect = createBoundingRectangle(base.getRegion());
         tileMovement.moveRectangleBetweenTileCenters(rect, tank.getCoordinates(), tank.getCoordinates(), 1f);
-        this.tankRectanglesMap.put(tank, rect);
+        tankRectanglesMap.put(tank, rect);
     }
 
     private void initializeTreeGraphics(Tree tree) {
         Rectangle rect = treeGraphics.createRectangle();
         tileMovement.moveRectangleBetweenTileCenters(rect, tree.getCoordinates(), tree.getCoordinates(), 1f);
-        this.obstacleRectangles.put(tree, rect);
+        obstacleRectangles.put(tree, rect);
     }
 
     private void initializeBulletGraphics(Bullet bullet) {
         Rectangle rect = createBoundingRectangle(bulletRegion);
         tileMovement.moveRectangleBetweenTileCenters(rect, bullet.getCoordinates(), bullet.getCoordinates(), 1f);
-        this.bulletRectanglesMap.put(bullet, rect);
+        bulletRectanglesMap.put(bullet, rect);
     }
-
 
     private void removeTankGraphics(Tank tank) {
         TankGraphics baseGraphics = baseTankGraphicsMap.remove(tank);
